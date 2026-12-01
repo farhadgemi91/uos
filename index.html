@@ -1389,14 +1389,16 @@ async function adminEditMark(c,key,sid){const st=C().students.find(x=>x.id===sid
 function vLeaves(){
   const today=todayISO();const lv=C().leaves;
   $('#view').innerHTML=`<div class="card"><h2>${ic('leave',19)} تۆمارکردنی مۆڵەتی فەرمی</h2>
-   <div class="grid2"><div class="field"><label>قۆناغ و دەوام</label><select class="inp" id="ls">${GROUPS.map(g=>`<option value="${g}" ${g===UI.stage?'selected':''}>${gLabel(g)} (${gCount(g)})</option>`).join('')}</select></div>
+   <div class="grid2"><div class="field"><label>قۆناغ و دەوام</label><select class="inp" id="ls"><option value="" selected>— قۆناغ هەڵبژێرە —</option>${GROUPS.map(g=>`<option value="${g}">${gLabel(g)} (${gCount(g)})</option>`).join('')}</select></div>
    <div class="field"><label>خوێندکار</label><select class="inp" id="lst"></select></div></div>
-   <div class="grid2"><div class="field"><label>لە ڕێکەوتی</label><input type="date" class="inp" id="lf" value="${today}"></div><div class="field"><label>تا ڕێکەوتی</label><input type="date" class="inp" id="lt" value="${today}"></div></div>
+   <div class="grid2"><div class="field"><label>لە ڕێکەوتی</label><input type="date" class="inp" id="lf" value=""></div><div class="field"><label>تا ڕێکەوتی</label><input type="date" class="inp" id="lt" value=""></div></div>
    <div class="field"><label>تێبینی بۆ مامۆستایان (هۆکاری مۆڵەت)</label><input class="inp" id="ln" placeholder="بۆ نموونە: نەخۆشی — ڕاپۆرتی پزیشکی هەیە"></div>
    <div id="lprev"></div><button class="btn pri block" id="lsave">تۆمارکردن و ئاگادارکردنەوەی مامۆستایان</button></div>
   <div class="card" id="lvcard"><h2>مۆڵەتەکان <span class="badge b-pri">${lv.filter(l=>!l.cancelled&&l.to>=today).length} چالاک</span>${lv.length?'<span class="sp"><button class="btn sm pri" id="lvPrint">🖨 پرینت</button></span>':''}</h2>
    ${lv.length?`${searchBarHTML('گەڕان: ناوی خوێندکار، هۆکار، قۆناغ...')}<div data-res></div>`:'<div class="muted">هیچ مۆڵەتێک نییە</div>'}</div>`;
-  const fill=()=>{const st=$('#ls').value;UI.stage=st;const l=studentsOf(st);$('#lst').innerHTML=l.length?l.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join(''):'<option value="">هیچ خوێندکارێک لەم قۆناغەدا تۆمار نەکراوە</option>';prev();};
+  /* nothing is pre-selected: stage, student and dates are chosen by hand */
+  const fill=()=>{const st=$('#ls').value;const l=st?studentsOf(st):[];$('#lst').disabled=!st;
+    $('#lst').innerHTML=!st?'<option value="">— سەرەتا قۆناغ هەڵبژێرە —</option>':l.length?'<option value="" selected>— خوێندکار هەڵبژێرە —</option>'+l.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join(''):'<option value="">هیچ خوێندکارێک لەم قۆناغەدا تۆمار نەکراوە</option>';prev();};
   const prev=()=>{const sid=$('#lst').value,f=$('#lf').value,t=$('#lt').value;if(!sid||!f||!t||t<f){$('#lprev').innerHTML='';return;}
     const lec=lecturesOf(sid,f,t);
     if(!lec.length){$('#lprev').innerHTML='<div class="banner warn">لەم ڕۆژانەدا هیچ وانەیەکی لە خشتەدا نییە.</div>';return;}
@@ -1407,8 +1409,8 @@ function vLeaves(){
       $('#lpsum').textContent=on.length===lec.length?`✓ هەموو وانەکان (${lec.length})`:on.length?`${on.length} لە ${lec.length} وانە`:'هیچ وانەیەک هەڵنەبژێردراوە';
       const tn=[...new Set(sel.flatMap(x=>tIds(x.c)))].map(id=>user(id)?.name).filter(Boolean);$('#lptn').innerHTML=tn.length?`<b>تەنها ئەم مامۆستایانە ئاگادار دەکرێنەوە:</b> ${tn.map(esc).join('، ')}`:'';};
     upd();$('#lprev').onchange=upd;};
-  $('#ls').onchange=fill;$('#lst').onchange=prev;$('#lf').onchange=()=>{if($('#lt').value<$('#lf').value)$('#lt').value=$('#lf').value;prev();};$('#lt').onchange=prev;fill();
-  $('#lsave').onclick=()=>{const sid=$('#lst').value,f=$('#lf').value,t=$('#lt').value;if(!sid){toast('سەرەتا خوێندکارێک هەڵبژێرە','err');return;}if(!f||!t||t<f){toast('بەروارەکان دروست نین','err');return;}
+  $('#ls').onchange=fill;$('#lst').onchange=prev;$('#lf').onchange=()=>{if(!$('#lt').value||$('#lt').value<$('#lf').value)$('#lt').value=$('#lf').value;prev();};$('#lt').onchange=prev;fill();
+  $('#lsave').onclick=()=>{const sid=$('#lst').value,f=$('#lf').value,t=$('#lt').value;if(!$('#ls').value){toast('سەرەتا قۆناغ هەڵبژێرە','err');return;}if(!sid){toast('سەرەتا خوێندکارێک هەڵبژێرە','err');return;}if(!f||!t){toast('بەرواری دەستپێک و کۆتایی هەڵبژێرە','err');return;}if(t<f){toast('بەروارەکان دروست نین','err');return;}
     const ks=$$('#lprev [data-k]');const on=ks.filter(x=>x.checked).map(x=>x.dataset.k);if(ks.length&&!on.length){toast('لانیکەم یەک وانە هەڵبژێرە','err');return;}
     const r=createLeave({studentId:sid,from:f,to:t,note:$('#ln').value.trim(),by:ME.id,only:ks.length&&on.length<ks.length?on:null});toast(`مۆڵەت تۆمار کرا · ${r.lectures} وانە · ${r.teachers} مامۆستا ئاگادار کرانەوە`,'ok');vLeaves();};
   const cut=new Date(Date.now()-RECENT_DAYS*864e5);const cutISO=isoOf(cut);
